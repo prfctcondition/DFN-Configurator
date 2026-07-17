@@ -161,6 +161,9 @@ class ConfiguratorApp:
         self.root.geometry("1050x660")
         self.root.minsize(680, 440)
         self.root.resizable(True, True)
+        self.root.configure(bg="#1a1410")
+
+        self._setup_theme()
 
         self.hks_path = tk.StringVar()
         self.variables = []
@@ -191,6 +194,68 @@ class ConfiguratorApp:
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
         self.root.mainloop()
 
+    def _setup_theme(self):
+        style = ttk.Style()
+
+        BG = "#1a1410"
+        SURFACE = "#292118"
+        SURFACE_LIGHT = "#3a3028"
+        GOLD = "#c7a44d"
+        GOLD_DIM = "#8b7355"
+        TEXT = "#d4c3a3"
+        TEXT_MUTED = "#8a7a65"
+        RED_ERR = "#8b3a3a"
+        GREEN_OK = "#7a9a4a"
+
+        style.configure("TFrame", background=BG)
+        style.configure("TLabel", background=BG, foreground=TEXT)
+        style.configure("TButton",
+            background=SURFACE_LIGHT, foreground=TEXT,
+            borderwidth=1, focusthickness=0,
+            padding=(12, 4),
+        )
+        style.map("TButton",
+            background=[("active", GOLD_DIM), ("disabled", SURFACE)],
+            foreground=[("active", "#ffffff"), ("disabled", TEXT_MUTED)],
+        )
+        style.configure("TEntry",
+            fieldbackground=SURFACE, foreground=TEXT,
+            borderwidth=1,
+        )
+        style.configure("TSpinbox",
+            fieldbackground=SURFACE, foreground=TEXT,
+            borderwidth=1, arrowcolor=TEXT,
+        )
+        style.configure("TCheckbutton",
+            background=BG, foreground=TEXT,
+        )
+        style.map("TCheckbutton",
+            background=[("active", BG)],
+        )
+        style.configure("TCombobox",
+            fieldbackground=SURFACE, foreground=TEXT,
+            background=SURFACE, borderwidth=1,
+        )
+        style.map("TCombobox",
+            fieldbackground=[("readonly", SURFACE)],
+            foreground=[("readonly", TEXT)],
+        )
+        self.root.option_add("*TCombobox*Listbox.background", SURFACE)
+        self.root.option_add("*TCombobox*Listbox.foreground", TEXT)
+        self.root.option_add("*TCombobox*Listbox.selectBackground", GOLD_DIM)
+        self.root.option_add("*TCombobox*Listbox.selectForeground", "#ffffff")
+        style.configure("TSeparator", background=GOLD_DIM)
+        style.configure("gold.TLabel", background=BG, foreground=GOLD)
+        style.configure("muted.TLabel", background=BG, foreground=TEXT_MUTED)
+        style.configure("section.TLabel", background=BG, foreground=GOLD, font=("", 10, "bold"))
+
+        self._colors = {
+            "bg": BG, "surface": SURFACE, "surface_light": SURFACE_LIGHT,
+            "gold": GOLD, "gold_dim": GOLD_DIM,
+            "text": TEXT, "text_muted": TEXT_MUTED,
+            "red": RED_ERR, "green": GREEN_OK,
+        }
+
     def load_settings(self):
         try:
             with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
@@ -215,9 +280,10 @@ class ConfiguratorApp:
         sep = ttk.Separator(self.root, orient=tk.HORIZONTAL)
         sep.pack(fill=tk.X, padx=10, pady=(5, 0))
 
-        self.canvas = tk.Canvas(self.root, borderwidth=0, highlightthickness=0)
+        self.canvas = tk.Canvas(self.root, borderwidth=0, highlightthickness=0, bg="#1a1410")
         self.scrollbar = ttk.Scrollbar(self.root, orient=tk.VERTICAL, command=self.canvas.yview)
-        self.scroll_frame = ttk.Frame(self.canvas)
+        self.scroll_frame = ttk.Frame(self.canvas, style="TFrame")
+        self.scroll_frame.configure(style="TFrame")
 
         self.scroll_frame.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
         self.canvas_window = self.canvas.create_window((0, 0), window=self.scroll_frame, anchor="nw")
@@ -237,7 +303,7 @@ class ConfiguratorApp:
         self.save_btn = ttk.Button(bottom_frame, text="Сохранить", command=self._save, state="disabled")
         self.save_btn.grid(row=0, column=1, padx=(0, 5))
         ttk.Button(bottom_frame, text="Сохранить как...", command=self._save_as).grid(row=0, column=2, padx=(0, 10))
-        self.status_label = ttk.Label(bottom_frame, text="", foreground="gray")
+        self.status_label = ttk.Label(bottom_frame, text="", style="muted.TLabel")
         self.status_label.grid(row=0, column=0, sticky=tk.W)
 
     def _on_canvas_configure(self, event):
@@ -296,7 +362,7 @@ class ConfiguratorApp:
                         row=row, column=0, columnspan=2, sticky=tk.EW, pady=(10, 5)
                     )
                     row += 1
-                lbl = ttk.Label(self.scroll_frame, text=v.section or "Прочее", font=("", 10, "bold"))
+                lbl = ttk.Label(self.scroll_frame, text=v.section or "Прочее", style="section.TLabel")
                 lbl.grid(row=row, column=0, columnspan=2, sticky=tk.W, pady=(10, 2), padx=10)
                 row += 1
                 last_section = v.section
@@ -431,8 +497,8 @@ class ConfiguratorApp:
                         pass
 
     def _set_status(self, text, level="info"):
-        colors = {"ok": "green", "error": "red", "info": "gray"}
-        self.status_label.config(text=text, foreground=colors.get(level, "gray"))
+        colors = {"ok": self._colors["green"], "error": self._colors["red"], "info": self._colors["text_muted"]}
+        self.status_label.config(text=text, foreground=colors.get(level, self._colors["text_muted"]))
 
     def _on_close(self):
         self.root.destroy()
@@ -454,12 +520,14 @@ class ToolTip:
         self.tip_window = tw = tk.Toplevel(self.widget)
         tw.wm_overrideredirect(True)
         tw.wm_geometry(f"+{x}+{y}")
+        tw.configure(bg="#3a3028")
         label = tk.Label(
             tw, text=self.text, justify=tk.LEFT,
-            background="#ffffe0", foreground="#000000",
-            relief=tk.SOLID, borderwidth=1,
-            wraplength=520, font=("Consolas", 9),
-            padx=8, pady=6,
+            background="#292118", foreground="#e8dcc8",
+            relief=tk.FLAT, borderwidth=2,
+            highlightbackground="#8b7355", highlightthickness=1,
+            wraplength=560, font=("Segoe UI", 9),
+            padx=10, pady=7,
         )
         label.pack()
 
