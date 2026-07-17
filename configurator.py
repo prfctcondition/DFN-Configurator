@@ -328,6 +328,8 @@ class ConfiguratorApp:
             backup = filepath + ".bak"
             shutil.copy2(filepath, backup)
             save_hks(filepath, self.original_lines, self.variables)
+            with open(filepath, "r", encoding="utf-8") as f:
+                self.original_lines = f.readlines()
             for v in self.variables:
                 v.original_value = v.value
             self._set_status(f"Сохранено. Резервная копия: {os.path.basename(backup)}", "ok")
@@ -346,6 +348,10 @@ class ConfiguratorApp:
         try:
             self._sync_values()
             save_hks(filepath, self.original_lines, self.variables)
+            with open(filepath, "r", encoding="utf-8") as f:
+                self.original_lines = f.readlines()
+            for v in self.variables:
+                v.original_value = v.value
             self._set_status(f"Сохранено как: {os.path.basename(filepath)}", "ok")
         except Exception as e:
             self._set_status(f"Ошибка сохранения: {e}", "error")
