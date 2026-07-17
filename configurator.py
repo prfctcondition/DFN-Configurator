@@ -46,7 +46,11 @@ def _extract_modes(comments):
     for c in comments:
         m = re.match(r"^(?:Mode\s+)?(\d+)\s*:\s*(.+)", c)
         if m:
-            label = m.group(2).rstrip(".").strip()
+            raw = m.group(2).rstrip(".").strip()
+            short = raw.split(".")[0].strip()
+            if len(short) > 58:
+                short = short[:55] + "..."
+            label = f"[{m.group(1)}] {short}"
             modes.append((int(m.group(1)), label))
     if len(modes) >= 2:
         return modes
@@ -157,8 +161,8 @@ class ConfiguratorApp:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title("Deflect Me Not Configurator")
-        self.root.geometry("680x560")
-        self.root.minsize(580, 400)
+        self.root.geometry("960x640")
+        self.root.minsize(680, 440)
         self.root.resizable(True, True)
 
         self.hks_path = tk.StringVar()
@@ -282,6 +286,10 @@ class ConfiguratorApp:
             w.destroy()
         self.widgets.clear()
 
+        self.scroll_frame.columnconfigure(0, weight=0)
+        self.scroll_frame.columnconfigure(1, weight=1)
+        self.scroll_frame.columnconfigure(2, weight=0)
+
         last_section = None
         row = 0
 
@@ -314,12 +322,14 @@ class ConfiguratorApp:
                 var = tk.StringVar(value=labels[val_to_idx.get(v.value, 0)])
                 cb = ttk.Combobox(
                     self.scroll_frame, textvariable=var, values=labels,
-                    state="readonly", width=42,
+                    state="readonly", width=46,
                 )
                 cb.grid(row=row, column=1, sticky=tk.W, padx=5)
                 cb.bind("<<ComboboxSelected>>", lambda e, v=v, var=var, i2v=idx_to_val: self._on_mode_change(v, var, i2v))
                 self.widgets[v.name] = (var, idx_to_val)
                 current_val = labels[val_to_idx.get(v.value, 0)]
+                if v.tooltip:
+                    self._set_tooltip(cb, v.tooltip)
 
             else:
                 var = tk.StringVar(value=str(v.value))
