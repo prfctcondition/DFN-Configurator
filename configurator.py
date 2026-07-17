@@ -47,10 +47,7 @@ def _extract_modes(comments):
         m = re.match(r"^(?:Mode\s+)?(\d+)\s*:\s*(.+)", c)
         if m:
             raw = m.group(2).rstrip(".").strip()
-            short = raw.split(".")[0].strip()
-            if len(short) > 100:
-                short = short[:97] + "..."
-            label = f"[{m.group(1)}] {short}"
+            label = f"[{m.group(1)}] {raw}"
             modes.append((int(m.group(1)), label))
     if len(modes) >= 2:
         return modes
@@ -161,7 +158,7 @@ class ConfiguratorApp:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title("Deflect Me Not Configurator")
-        self.root.geometry("1000x640")
+        self.root.geometry("1050x660")
         self.root.minsize(680, 440)
         self.root.resizable(True, True)
 
@@ -323,7 +320,7 @@ class ConfiguratorApp:
                 var = tk.StringVar(value=labels[val_to_idx.get(v.value, 0)])
                 cb = ttk.Combobox(
                     self.scroll_frame, textvariable=var, values=labels,
-                    state="readonly",
+                    state="readonly", width=80,
                 )
                 cb.grid(row=row, column=1, sticky=tk.EW, padx=5)
                 cb.bind("<<ComboboxSelected>>", lambda e, v=v, var=var, i2v=idx_to_val: self._on_mode_change(v, var, i2v))
