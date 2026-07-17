@@ -48,8 +48,8 @@ def _extract_modes(comments):
         if m:
             raw = m.group(2).rstrip(".").strip()
             short = raw.split(".")[0].strip()
-            if len(short) > 58:
-                short = short[:55] + "..."
+            if len(short) > 100:
+                short = short[:97] + "..."
             label = f"[{m.group(1)}] {short}"
             modes.append((int(m.group(1)), label))
     if len(modes) >= 2:
@@ -161,7 +161,7 @@ class ConfiguratorApp:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title("Deflect Me Not Configurator")
-        self.root.geometry("960x640")
+        self.root.geometry("1000x640")
         self.root.minsize(680, 440)
         self.root.resizable(True, True)
 
@@ -288,7 +288,6 @@ class ConfiguratorApp:
 
         self.scroll_frame.columnconfigure(0, weight=0)
         self.scroll_frame.columnconfigure(1, weight=1)
-        self.scroll_frame.columnconfigure(2, weight=0)
 
         last_section = None
         row = 0
@@ -297,23 +296,25 @@ class ConfiguratorApp:
             if v.section != last_section:
                 if last_section is not None:
                     ttk.Separator(self.scroll_frame, orient=tk.HORIZONTAL).grid(
-                        row=row, column=0, columnspan=3, sticky=tk.EW, pady=(10, 5)
+                        row=row, column=0, columnspan=2, sticky=tk.EW, pady=(10, 5)
                     )
                     row += 1
                 lbl = ttk.Label(self.scroll_frame, text=v.section or "Прочее", font=("", 10, "bold"))
-                lbl.grid(row=row, column=0, columnspan=3, sticky=tk.W, pady=(10, 2), padx=10)
+                lbl.grid(row=row, column=0, columnspan=2, sticky=tk.W, pady=(10, 2), padx=10)
                 row += 1
                 last_section = v.section
 
             name_lbl = ttk.Label(self.scroll_frame, text=v.name, anchor=tk.W)
-            name_lbl.grid(row=row, column=0, sticky=tk.W, padx=(10, 5), pady=1)
+            name_lbl.grid(row=row, column=0, sticky=tk.W, padx=(10, 5), pady=3)
 
             if v.is_bool_like:
                 var = tk.BooleanVar(value=(v.value == 1))
-                cb = ttk.Checkbutton(self.scroll_frame, variable=var, command=lambda v=v, var=var: self._on_bool_change(v, var))
+                cb = ttk.Checkbutton(
+                    self.scroll_frame, variable=var,
+                    command=lambda v=v, var=var: self._on_bool_change(v, var),
+                )
                 cb.grid(row=row, column=1, sticky=tk.W, padx=5)
                 self.widgets[v.name] = var
-                current_val = "Вкл" if v.value == 1 else "Выкл"
 
             elif v.is_mode_selector:
                 labels = [label for _, label in v.modes]
@@ -322,12 +323,11 @@ class ConfiguratorApp:
                 var = tk.StringVar(value=labels[val_to_idx.get(v.value, 0)])
                 cb = ttk.Combobox(
                     self.scroll_frame, textvariable=var, values=labels,
-                    state="readonly", width=46,
+                    state="readonly",
                 )
-                cb.grid(row=row, column=1, sticky=tk.W, padx=5)
+                cb.grid(row=row, column=1, sticky=tk.EW, padx=5)
                 cb.bind("<<ComboboxSelected>>", lambda e, v=v, var=var, i2v=idx_to_val: self._on_mode_change(v, var, i2v))
                 self.widgets[v.name] = (var, idx_to_val)
-                current_val = labels[val_to_idx.get(v.value, 0)]
                 if v.tooltip:
                     self._set_tooltip(cb, v.tooltip)
 
@@ -341,10 +341,6 @@ class ConfiguratorApp:
                 sb.bind("<FocusOut>", lambda e, v=v, var=var: self._on_spinbox_change(v, var))
                 sb.bind("<Return>", lambda e, v=v, var=var: self._on_spinbox_change(v, var))
                 self.widgets[v.name] = var
-                current_val = str(v.value)
-
-            val_lbl = ttk.Label(self.scroll_frame, text=current_val, foreground="gray", width=12, anchor=tk.E)
-            val_lbl.grid(row=row, column=2, sticky=tk.E, padx=(5, 10))
 
             if v.tooltip:
                 self._set_tooltip(name_lbl, v.tooltip)
