@@ -11,7 +11,7 @@ DEFAULT_HKS_PATH = r"D:\SteamLibrary\steamapps\common\ELDEN RING\Game\mod\action
 
 
 class ConfigVar:
-    def __init__(self, name, value, value_type, comments, line_index):
+    def __init__(self, name, value, value_type, comments, line_index, modes=None):
         self.name = name
         self.value = value
         self.value_type = value_type
@@ -19,6 +19,7 @@ class ConfigVar:
         self.line_index = line_index
         self.original_value = value
         self.section = ""
+        self.modes = modes or []
 
     @property
     def tooltip(self):
@@ -29,11 +30,27 @@ class ConfigVar:
         return self.value_type == "bool"
 
     @property
+    def is_mode_selector(self):
+        return self.value_type == "mode"
+
+    @property
     def is_numeric(self):
         return self.value_type == "number"
 
 
 NON_SECTION_NAMES = {"MODIFY ALL OPTIONS HERE"}
+
+
+def _extract_modes(comments):
+    modes = []
+    for c in comments:
+        m = re.match(r"^(?:Mode\s+)?(\d+)\s*:\s*(.+)", c)
+        if m:
+            label = m.group(2).rstrip(".").strip()
+            modes.append((int(m.group(1)), label))
+    if len(modes) >= 2:
+        return modes
+    return []
 
 
 def parse_hks(filepath):
@@ -85,14 +102,23 @@ def parse_hks(filepath):
             except ValueError:
                 value = float(value_str)
 
-            is_bool = value_str in ("0", "1") and (
+            modes = _extract_modes(pending_comments)
+            if modes:
+                mode_values = {m[0] for m in modes}
+                if len(modes) == 2 and mode_values == {0, 1}:
+                    data_type = "bool"
+                else:
+                    data_type = "mode"
+            elif value_str in ("0", "1") and (
                 name.endswith("_Mode")
                 or name.endswith("_VFX")
                 or ("Mode 0: Disable" in " ".join(pending_comments) and "Mode 1: Enable" in " ".join(pending_comments))
-            )
-            data_type = "bool" if is_bool else "number"
+            ):
+                data_type = "bool"
+            else:
+                data_type = "number"
 
-            var = ConfigVar(name, value, data_type, pending_comments.copy(), i)
+            var = ConfigVar(name, value, data_type, pending_comments.copy(), i, modes)
             var.section = current_section
             variables.append(var)
             pending_comments = []
@@ -276,10 +302,25 @@ class ConfiguratorApp:
 
             if v.is_bool_like:
                 var = tk.BooleanVar(value=(v.value == 1))
-                cb = ttk.Checkbutton(self.scroll_frame, variable=var, command=lambda v=v, var=var: self._on_change(v, var))
+                cb = ttk.Checkbutton(self.scroll_frame, variable=var, command=lambda v=v, var=var: self._on_bool_change(v, var))
                 cb.grid(row=row, column=1, sticky=tk.W, padx=5)
                 self.widgets[v.name] = var
                 current_val = "Вкл" if v.value == 1 else "Выкл"
+
+            elif v.is_mode_selector:
+                labels = [label for _, label in v.modes]
+                val_to_idx = {m_val: idx for idx, (m_val, _) in enumerate(v.modes)}
+                idx_to_val = {idx: m_val for idx, (m_val, _) in enumerate(v.modes)}
+                var = tk.StringVar(value=labels[val_to_idx.get(v.value, 0)])
+                cb = ttk.Combobox(
+                    self.scroll_frame, textvariable=var, values=labels,
+                    state="readonly", width=42,
+                )
+                cb.grid(row=row, column=1, sticky=tk.W, padx=5)
+                cb.bind("<<ComboboxSelected>>", lambda e, v=v, var=var, i2v=idx_to_val: self._on_mode_change(v, var, i2v))
+                self.widgets[v.name] = (var, idx_to_val)
+                current_val = labels[val_to_idx.get(v.value, 0)]
+
             else:
                 var = tk.StringVar(value=str(v.value))
                 sb = ttk.Spinbox(
@@ -300,8 +341,15 @@ class ConfiguratorApp:
 
             row += 1
 
-    def _on_change(self, var, tk_var):
+    def _on_bool_change(self, var, tk_var):
         var.value = 1 if tk_var.get() else 0
+
+    def _on_mode_change(self, var, tk_var, idx_to_val):
+        selected_label = tk_var.get()
+        for idx, (m_val, label) in enumerate(var.modes):
+            if label == selected_label:
+                var.value = m_val
+                break
 
     def _on_spinbox_change(self, var, tk_var):
         try:
@@ -358,19 +406,26 @@ class ConfiguratorApp:
 
     def _sync_values(self):
         for v in self.variables:
-            if v.name in self.widgets:
-                tkvar = self.widgets[v.name]
-                if isinstance(tkvar, tk.BooleanVar):
-                    v.value = 1 if tkvar.get() else 0
-                else:
+            if v.name not in self.widgets:
+                continue
+            tkvar = self.widgets[v.name]
+            if isinstance(tkvar, tk.BooleanVar):
+                v.value = 1 if tkvar.get() else 0
+            elif isinstance(tkvar, tuple):
+                strvar, idx_to_val = tkvar
+                for idx, (m_val, label) in enumerate(v.modes):
+                    if label == strvar.get():
+                        v.value = m_val
+                        break
+            else:
+                try:
+                    val = int(tkvar.get())
+                    v.value = val
+                except ValueError:
                     try:
-                        val = int(tkvar.get())
-                        v.value = val
+                        v.value = float(tkvar.get())
                     except ValueError:
-                        try:
-                            v.value = float(tkvar.get())
-                        except ValueError:
-                            pass
+                        pass
 
     def _set_status(self, text, level="info"):
         colors = {"ok": "green", "error": "red", "info": "gray"}
