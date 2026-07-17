@@ -243,12 +243,14 @@ class ConfiguratorApp:
         )
         style.configure("TCheckbutton",
             background=BG, foreground=TEXT,
-            indicatorcolor=SURFACE_FIELD,
-            indicatorbackground=SURFACE_FIELD,
+            indicatorcolor=GOLD_DIM,
+            indicatorbackground=SURFACE_LIGHT,
+            indicatormargin=(0, 2, 4, 2),
         )
         style.map("TCheckbutton",
             background=[("active", BG)],
-            indicatorcolor=[("selected", GOLD)],
+            indicatorcolor=[("selected", "#ffffff")],
+            indicatorbackground=[("selected", GREEN_OK)],
         )
         style.configure("TCombobox",
             fieldbackground=SURFACE_FIELD, foreground=TEXT,
