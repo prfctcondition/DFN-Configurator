@@ -161,7 +161,7 @@ class ConfiguratorApp:
         self.root.geometry("1050x660")
         self.root.minsize(680, 440)
         self.root.resizable(True, True)
-        self.root.configure(bg="#1a1410")
+        self.root.configure(bg="#0d0a06")
 
         self._setup_theme()
 
@@ -197,57 +197,77 @@ class ConfiguratorApp:
     def _setup_theme(self):
         style = ttk.Style()
 
-        BG = "#1a1410"
-        SURFACE = "#292118"
-        SURFACE_LIGHT = "#3a3028"
+        BG = "#0d0a06"
+        SURFACE = "#1a1510"
+        SURFACE_LIGHT = "#2a2318"
+        SURFACE_FIELD = "#1f1a12"
         GOLD = "#c7a44d"
-        GOLD_DIM = "#8b7355"
-        TEXT = "#d4c3a3"
+        GOLD_DIM = "#7a6540"
+        TEXT = "#f0e6d0"
         TEXT_MUTED = "#8a7a65"
-        RED_ERR = "#8b3a3a"
+        RED_ERR = "#b04040"
         GREEN_OK = "#7a9a4a"
 
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+
+        style.configure(".", background=BG, foreground=TEXT)
         style.configure("TFrame", background=BG)
         style.configure("TLabel", background=BG, foreground=TEXT)
         style.configure("TButton",
             background=SURFACE_LIGHT, foreground=TEXT,
-            borderwidth=1, focusthickness=0,
-            padding=(12, 4),
+            bordercolor=GOLD_DIM, borderwidth=1,
+            focusthickness=0, relief=tk.FLAT,
+            padding=(14, 5),
         )
         style.map("TButton",
             background=[("active", GOLD_DIM), ("disabled", SURFACE)],
             foreground=[("active", "#ffffff"), ("disabled", TEXT_MUTED)],
+            bordercolor=[("active", GOLD)],
         )
         style.configure("TEntry",
-            fieldbackground=SURFACE, foreground=TEXT,
-            borderwidth=1,
+            fieldbackground=SURFACE_FIELD, foreground=TEXT,
+            bordercolor=GOLD_DIM, borderwidth=1,
+            insertcolor=TEXT,
+        )
+        style.map("TEntry",
+            fieldbackground=[("readonly", SURFACE), ("disabled", BG)],
+            foreground=[("readonly", TEXT_MUTED), ("disabled", TEXT_MUTED)],
         )
         style.configure("TSpinbox",
-            fieldbackground=SURFACE, foreground=TEXT,
-            borderwidth=1, arrowcolor=TEXT,
+            fieldbackground=SURFACE_FIELD, foreground=TEXT,
+            bordercolor=GOLD_DIM, borderwidth=1,
+            arrowcolor=TEXT, insertcolor=TEXT,
         )
         style.configure("TCheckbutton",
             background=BG, foreground=TEXT,
+            indicatorcolor=SURFACE_FIELD,
+            indicatorbackground=SURFACE_FIELD,
         )
         style.map("TCheckbutton",
             background=[("active", BG)],
+            indicatorcolor=[("selected", GOLD)],
         )
         style.configure("TCombobox",
-            fieldbackground=SURFACE, foreground=TEXT,
-            background=SURFACE, borderwidth=1,
+            fieldbackground=SURFACE_FIELD, foreground=TEXT,
+            background=SURFACE_FIELD,
+            bordercolor=GOLD_DIM, borderwidth=1,
+            arrowcolor=GOLD, insertcolor=TEXT,
         )
         style.map("TCombobox",
-            fieldbackground=[("readonly", SURFACE)],
-            foreground=[("readonly", TEXT)],
+            fieldbackground=[("readonly", SURFACE_FIELD), ("!readonly", SURFACE_FIELD)],
+            foreground=[("readonly", TEXT), ("!readonly", TEXT)],
+            bordercolor=[("active", GOLD)],
         )
-        self.root.option_add("*TCombobox*Listbox.background", SURFACE)
+        self.root.option_add("*TCombobox*Listbox.background", SURFACE_LIGHT)
         self.root.option_add("*TCombobox*Listbox.foreground", TEXT)
         self.root.option_add("*TCombobox*Listbox.selectBackground", GOLD_DIM)
         self.root.option_add("*TCombobox*Listbox.selectForeground", "#ffffff")
-        style.configure("TSeparator", background=GOLD_DIM)
-        style.configure("gold.TLabel", background=BG, foreground=GOLD)
+        style.configure("TSeparator", background=GOLD_DIM, bordercolor=GOLD_DIM)
+        style.configure("section.TLabel", background=BG, foreground=GOLD, font=("", 11, "bold"))
         style.configure("muted.TLabel", background=BG, foreground=TEXT_MUTED)
-        style.configure("section.TLabel", background=BG, foreground=GOLD, font=("", 10, "bold"))
 
         self._colors = {
             "bg": BG, "surface": SURFACE, "surface_light": SURFACE_LIGHT,
@@ -280,7 +300,7 @@ class ConfiguratorApp:
         sep = ttk.Separator(self.root, orient=tk.HORIZONTAL)
         sep.pack(fill=tk.X, padx=10, pady=(5, 0))
 
-        self.canvas = tk.Canvas(self.root, borderwidth=0, highlightthickness=0, bg="#1a1410")
+        self.canvas = tk.Canvas(self.root, borderwidth=0, highlightthickness=0, bg="#0d0a06")
         self.scrollbar = ttk.Scrollbar(self.root, orient=tk.VERTICAL, command=self.canvas.yview)
         self.scroll_frame = ttk.Frame(self.canvas, style="TFrame")
         self.scroll_frame.configure(style="TFrame")
@@ -520,12 +540,12 @@ class ToolTip:
         self.tip_window = tw = tk.Toplevel(self.widget)
         tw.wm_overrideredirect(True)
         tw.wm_geometry(f"+{x}+{y}")
-        tw.configure(bg="#3a3028")
+        tw.configure(bg="#2a2318")
         label = tk.Label(
             tw, text=self.text, justify=tk.LEFT,
-            background="#292118", foreground="#e8dcc8",
+            background="#1a1510", foreground="#f0e6d0",
             relief=tk.FLAT, borderwidth=2,
-            highlightbackground="#8b7355", highlightthickness=1,
+            highlightbackground="#7a6540", highlightthickness=1,
             wraplength=560, font=("Segoe UI", 9),
             padx=10, pady=7,
         )
